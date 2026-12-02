@@ -22,7 +22,7 @@ import pandas as pd
 import qrcode
 
 BASE_URL = sys.argv[1] if len(sys.argv) > 1 else (
-    "https://github.com/MNCasaAlfredoGonzalesFlores/DifusionPatrimonial.git"
+    "https://mncasaalfredogonzalesflores.github.io/DifusionPatrimonial/"
 )
 if not BASE_URL.endswith("/"):
     BASE_URL += "/"
@@ -97,8 +97,9 @@ for indice, fila in df.iterrows():
         "imagen": nombre_imagen(codigo, numero),
     })
 
-    qrcode.make(f"{BASE_URL}detalle.html?id={numero:02d}").save(
-        f"qr/{numero:02d}.png"
+    qrcode.make(f"{BASE_URL}detalle.html?id={numero}").save(
+    f"qr/{numero}.png"
+
     )
 
 with open("datos.json", "w", encoding="utf-8") as archivo:
