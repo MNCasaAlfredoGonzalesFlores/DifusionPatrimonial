@@ -1,21 +1,18 @@
 <!doctype html>
-<html lang="es">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Audios</title>
+<title>Audio guide</title>
 <link rel="stylesheet" href="estilo.css">
 <style>
-  header { text-align: center; padding: 34px 16px 6px; max-width: 900px; margin: 0 auto; }
-  .sobre { font-size: 13px; letter-spacing: .3em; text-transform: uppercase; color: var(--borgona); }
+  header { text-align: center; padding: 24px 16px 6px; max-width: 900px; margin: 0 auto; }
+  .sobre { font-size: 13px; letter-spacing: .3em; text-transform: uppercase; color: var(--borgona); margin-top: 10px; }
   h1 { font-size: clamp(32px, 7vw, 56px); margin: 6px 0 4px; line-height: 1.05; font-weight: 900; }
   .sub { font-style: italic; color: var(--tinta-suave); margin: 0; }
   #cuenta { text-align: center; font-size: 13px; color: var(--tinta-suave); margin: 6px 0 0; }
   main { max-width: 1100px; margin: 0 auto; padding: 18px 16px 48px; display: grid; gap: 22px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); align-items: start; }
-  article.ficha {
-    position: relative; background: #fbf5e4; padding: 10px; border: 1px solid var(--linea);
-    box-shadow: 0 2px 5px rgba(60,40,20,.22);
-  }
+  article.ficha { position: relative; background: #fbf5e4; padding: 10px; border: 1px solid var(--linea); box-shadow: 0 2px 5px rgba(60,40,20,.22); }
   article.ficha::before { content: ""; position: absolute; inset: 5px; border: 1px solid var(--tinta); pointer-events: none; opacity: .55; }
   .cuerpo { padding: 14px 12px 10px; position: relative; }
   .num { font-size: 12px; color: var(--borgona); letter-spacing: .12em; }
@@ -29,44 +26,74 @@
 </head>
 <body>
 <header>
-  <div class="sobre maquina">— Archivo general —</div>
-  <h1 class="titulo-display">Audios</h1>
-  <p class="sub">Escuche aquí o escanee el código QR de cada sala</p>
-  <nav class="menu maquina"><a href="index.html">Reliquias</a><a class="activo" href="audios.html">Audios</a></nav>
+  <div id="selector"></div>
+  <div class="sobre maquina" id="t-sobre"></div>
+  <h1 class="titulo-display" id="t-h1"></h1>
+  <p class="sub" id="t-sub"></p>
+  <nav class="menu maquina"><a id="m-rel" href="index.html"></a><a id="m-aud" class="activo" href="audios.html"></a></nav>
   <hr class="filete">
 </header>
 <p id="cuenta" class="maquina"></p>
 <main id="lista"></main>
-<p id="vacio">No hay audios publicados.</p>
+<p id="vacio"></p>
 <footer><div class="estrella">✦ ✦ ✦</div></footer>
 
+<script src="idioma.js"></script>
 <script>
+const TXT = {
+  es: { sobre: '— Archivo general —', h1: 'Audios', sub: 'Escuche aquí o escanee el código QR de cada sala', rel: 'Reliquias', aud: 'Audios',
+        uno: 'audio', varios: 'audios', vacio: 'No hay audios publicados.', audio: 'AUDIO',
+        error: 'No se pudo cargar audios.json (abra el sitio desde GitHub Pages, no como archivo local).' },
+  en: { sobre: '— General archive —', h1: 'Audio guide', sub: 'Listen here or scan the QR code in each room', rel: 'Relics', aud: 'Audio guide',
+        uno: 'audio', varios: 'audios', vacio: 'No audios published.', audio: 'AUDIO',
+        error: 'Could not load audios.json (open the site from GitHub Pages, not as a local file).' }
+};
 const lista = document.getElementById('lista');
 const vacio = document.getElementById('vacio');
 const ruta = r => r.split('/').map(encodeURIComponent).join('/');
 function el(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; }
+let audios = [];
+let fallo = false;
 
-fetch('audios.json').then(r => r.json()).then(audios => {
-  document.getElementById('cuenta').textContent = audios.length + (audios.length === 1 ? ' audio' : ' audios');
+function pintar(lang) {
+  const t = TXT[lang];
+  document.documentElement.lang = lang;
+  document.title = t.h1;
+  document.getElementById('selector').replaceChildren(selectorIdioma(lang, pintar));
+  document.getElementById('t-sobre').textContent = t.sobre;
+  document.getElementById('t-h1').textContent = t.h1;
+  document.getElementById('t-sub').textContent = t.sub;
+  document.getElementById('m-rel').textContent = t.rel;
+  document.getElementById('m-aud').textContent = t.aud;
+  lista.replaceChildren();
+  if (fallo) { vacio.textContent = t.error; vacio.style.display = 'block'; return; }
+  document.getElementById('cuenta').textContent = audios.length + ' ' + (audios.length === 1 ? t.uno : t.varios);
+  vacio.textContent = t.vacio;
   vacio.style.display = audios.length ? 'none' : 'block';
   for (const a of audios) {
+    const en = lang === 'en';
+    const titulo = (en && a.titulo_en) || a.titulo;
+    const desc = (en && a.descripcion_en) || a.descripcion;
+    const archivo = (en && a.archivo_en) || a.archivo;
     const art = el('article', 'ficha');
     const cuerpo = el('div', 'cuerpo');
-    const titulo = el('div', 'nombre');
-    const enlace = el('a', '', a.titulo); enlace.href = 'audio.html?id=' + encodeURIComponent(a.id);
-    titulo.append(enlace);
-    cuerpo.append(el('div', 'num maquina', 'AUDIO ' + a.id), titulo);
-    if (a.descripcion) cuerpo.append(el('p', 'desc', a.descripcion));
+    const tit = el('div', 'nombre');
+    const enlace = el('a', '', titulo);
+    enlace.href = conIdioma('audio.html?id=' + encodeURIComponent(a.id), lang);
+    tit.append(enlace);
+    cuerpo.append(el('div', 'num maquina', t.audio + ' ' + a.id), tit);
+    if (desc) cuerpo.append(el('p', 'desc', desc));
     const rep = el('div', 'reproductor');
-    const audio = el('audio'); audio.controls = true; audio.preload = 'none';
-    const src = el('source'); src.src = ruta(a.archivo); src.type = a.tipo;
-    audio.append(src);
+    const audio = el('audio'); audio.controls = true; audio.preload = 'none'; audio.src = ruta(archivo);
     rep.append(audio);
     cuerpo.append(rep);
     art.append(cuerpo);
     lista.append(art);
   }
-}).catch(() => { vacio.textContent = 'No se pudo cargar audios.json (abra el sitio desde GitHub Pages, no como archivo local).'; vacio.style.display = 'block'; });
+}
+
+fetch('audios.json').then(r => r.json()).then(j => { audios = j; pintar(idiomaActual()); })
+  .catch(() => { fallo = true; pintar(idiomaActual()); });
 </script>
 </body>
 </html>

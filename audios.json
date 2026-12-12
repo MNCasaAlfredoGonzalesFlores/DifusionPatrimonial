@@ -3,63 +3,90 @@
     "id": "A01",
     "titulo": "Delia Morales",
     "descripcion": "",
+    "titulo_en": "",
+    "descripcion_en": "",
     "archivo": "Audios/Audio Delia Morales.mp4",
+    "archivo_en": "",
     "tipo": "audio/mp4"
   },
   {
     "id": "A02",
     "titulo": "Salon Entrada",
     "descripcion": "",
+    "titulo_en": "",
+    "descripcion_en": "",
     "archivo": "Audios/Audio Salon Entrada.MP3",
+    "archivo_en": "",
     "tipo": "audio/mpeg"
   },
   {
     "id": "A03",
     "titulo": "Balcón",
     "descripcion": "",
+    "titulo_en": "",
+    "descripcion_en": "",
     "archivo": "Audios/Audio balcón.mp4",
+    "archivo_en": "",
     "tipo": "audio/mp4"
   },
   {
     "id": "A04",
     "titulo": "Curiosidades",
     "descripcion": "",
+    "titulo_en": "",
+    "descripcion_en": "",
     "archivo": "Audios/Audio curiosidades.mp4",
+    "archivo_en": "",
     "tipo": "audio/mp4"
   },
   {
     "id": "A05",
     "titulo": "Entrada 3 (Despues de audios agf)",
     "descripcion": "",
+    "titulo_en": "",
+    "descripcion_en": "",
     "archivo": "Audios/Audio entrada 3 (Despues de audios agf).mp4",
+    "archivo_en": "",
     "tipo": "audio/mp4"
   },
   {
     "id": "A06",
     "titulo": "Preguntas y despedida",
     "descripcion": "",
+    "titulo_en": "",
+    "descripcion_en": "",
     "archivo": "Audios/Audio preguntas y despedida.mp4",
+    "archivo_en": "",
     "tipo": "audio/mp4"
   },
   {
     "id": "A07",
     "titulo": "Salon agf",
     "descripcion": "",
+    "titulo_en": "",
+    "descripcion_en": "",
     "archivo": "Audios/Audio salon agf.MP3",
+    "archivo_en": "",
     "tipo": "audio/mpeg"
   },
   {
     "id": "A08",
     "titulo": "Salon multiuso",
     "descripcion": "",
+    "titulo_en": "",
+    "descripcion_en": "",
     "archivo": "Audios/Audio salon multiuso.mp4",
+    "archivo_en": "",
     "tipo": "audio/mp4"
   },
   {
     "id": "A09",
     "titulo": "Sala de exhibición temporal",
     "descripcion": "",
+    "titulo_en": "",
+    "descripcion_en": "",
     "archivo": "Audios/Sala de exhibición temporal.mp4",
+    "archivo_en": "",
     "tipo": "audio/mp4"
   }
 ]

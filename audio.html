@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,7 +7,8 @@
 <link rel="stylesheet" href="estilo.css">
 <style>
   .pagina { max-width: 640px; margin: 0 auto; padding: 18px 16px 48px; }
-  .volver { display: inline-block; margin-bottom: 14px; color: var(--borgona); text-decoration: none; font-size: 14px; }
+  .barra-sup { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 14px; }
+  .volver { color: var(--borgona); text-decoration: none; font-size: 14px; }
   .volver:hover { text-decoration: underline; }
   .tarjeta { position: relative; background: #fbf5e4; padding: 16px; border: 1px solid var(--linea); box-shadow: 0 3px 10px rgba(60,40,20,.28); }
   .tarjeta::before { content: ""; position: absolute; inset: 7px; border: 2px solid var(--tinta); opacity: .5; pointer-events: none; }
@@ -26,49 +27,71 @@
 </head>
 <body>
 <div class="pagina">
-  <a class="volver maquina" href="audios.html">← Todos los audios</a>
+  <div class="barra-sup"><a class="volver maquina" id="volver" href="audios.html"></a><div id="selector"></div></div>
   <div id="contenido"></div>
 </div>
+<script src="idioma.js"></script>
 <script>
+const TXT = {
+  es: { volver: '← Todos los audios', audio: 'AUDIO', pista: 'Toque ▶ para escuchar', ayuda1: 'Si no se reproduce, ', ayuda2: 'abra el archivo de audio',
+        ant: '← Anterior', sig: 'Siguiente →', noEncontrado: 'Audio no encontrado.',
+        error: 'No se pudo cargar audios.json (abra el sitio desde GitHub Pages, no como archivo local).' },
+  en: { volver: '← All audios', audio: 'AUDIO', pista: 'Tap ▶ to listen', ayuda1: 'If it does not play, ', ayuda2: 'open the audio file',
+        ant: '← Previous', sig: 'Next →', noEncontrado: 'Audio not found.',
+        error: 'Could not load audios.json (open the site from GitHub Pages, not as a local file).' }
+};
 const cont = document.getElementById('contenido');
 const id = new URLSearchParams(location.search).get('id');
 const ruta = r => r.split('/').map(encodeURIComponent).join('/');
 function el(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; }
-function error(msg) { const e = el('div', '', msg); e.id = 'error'; cont.append(e); }
+let audios = [];
+let fallo = false;
 
-fetch('audios.json').then(r => r.json()).then(audios => {
+function pintar(lang) {
+  const t = TXT[lang];
+  document.documentElement.lang = lang;
+  document.getElementById('selector').replaceChildren(selectorIdioma(lang, pintar));
+  const volver = document.getElementById('volver');
+  volver.textContent = t.volver; volver.href = conIdioma('audios.html', lang);
+  cont.replaceChildren();
+  const mensaje = txt => { const e = el('div', '', txt); e.id = 'error'; cont.append(e); };
+  if (fallo) { mensaje(t.error); return; }
   const i = audios.findIndex(x => String(x.id) === String(id));
-  if (i < 0) { error('Audio no encontrado.'); return; }
-  const a = audios[i];
-  document.title = a.titulo;
+  if (i < 0) { mensaje(t.noEncontrado); return; }
+  const a = audios[i], en = lang === 'en';
+  const titulo = (en && a.titulo_en) || a.titulo;
+  const desc = (en && a.descripcion_en) || a.descripcion;
+  const archivo = (en && a.archivo_en) || a.archivo;
+  document.title = titulo;
 
-  const t = el('div', 'tarjeta');
+  const tar = el('div', 'tarjeta');
   const cab = el('div', 'cab');
-  cab.append(el('div', 'num maquina', 'AUDIO ' + a.id), el('h1', '', a.titulo));
+  cab.append(el('div', 'num maquina', t.audio + ' ' + a.id), el('h1', '', titulo));
 
   const cuerpo = el('div', 'cuerpo');
   const rep = el('div', 'reproductor');
-  rep.append(el('div', 'pista maquina', 'Toque ▶ para escuchar'));
-  const audio = el('audio'); audio.controls = true; audio.preload = 'metadata';
-  const src = el('source'); src.src = ruta(a.archivo); src.type = a.tipo;
-  audio.append(src);
+  rep.append(el('div', 'pista maquina', t.pista));
+  const audio = el('audio'); audio.controls = true; audio.preload = 'metadata'; audio.src = ruta(archivo);
   rep.append(audio);
   const ayuda = el('p', 'ayuda');
-  ayuda.append('Si no se reproduce, ');
-  const enlace = el('a', '', 'abra el archivo de audio'); enlace.href = ruta(a.archivo);
+  ayuda.append(t.ayuda1);
+  const enlace = el('a', '', t.ayuda2); enlace.href = ruta(archivo);
   ayuda.append(enlace, '.');
   cuerpo.append(rep, ayuda);
 
   const otros = el('div', 'otros maquina');
-  if (i > 0) { const p = el('a', '', '← Anterior'); p.href = 'audio.html?id=' + encodeURIComponent(audios[i - 1].id); otros.append(p); } else otros.append(el('span'));
-  if (i < audios.length - 1) { const n = el('a', '', 'Siguiente →'); n.href = 'audio.html?id=' + encodeURIComponent(audios[i + 1].id); otros.append(n); } else otros.append(el('span'));
+  if (i > 0) { const p = el('a', '', t.ant); p.href = conIdioma('audio.html?id=' + encodeURIComponent(audios[i - 1].id), lang); otros.append(p); } else otros.append(el('span'));
+  if (i < audios.length - 1) { const n = el('a', '', t.sig); n.href = conIdioma('audio.html?id=' + encodeURIComponent(audios[i + 1].id), lang); otros.append(n); } else otros.append(el('span'));
   cuerpo.append(otros);
 
-  t.append(cab);
-  if (a.descripcion) t.append(el('p', 'desc', a.descripcion));
-  t.append(el('hr', 'filete'), cuerpo, el('div', 'estrella', '✦ ✦ ✦'));
-  cont.append(t);
-}).catch(() => error('No se pudo cargar audios.json (abra el sitio desde GitHub Pages, no como archivo local).'));
+  tar.append(cab);
+  if (desc) tar.append(el('p', 'desc', desc));
+  tar.append(el('hr', 'filete'), cuerpo, el('div', 'estrella', '✦ ✦ ✦'));
+  cont.append(tar);
+}
+
+fetch('audios.json').then(r => r.json()).then(j => { audios = j; pintar(idiomaActual()); })
+  .catch(() => { fallo = true; pintar(idiomaActual()); });
 </script>
 </body>
 </html>
