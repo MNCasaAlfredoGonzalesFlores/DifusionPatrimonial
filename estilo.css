@@ -68,3 +68,12 @@ body {
 .reproductor { background: var(--papel); border: 2px solid var(--tinta); padding: 14px; margin: 6px 0 10px; }
 .reproductor .pista { font-size: 12px; color: var(--tinta-suave); letter-spacing: .1em; text-transform: uppercase; margin-bottom: 8px; }
 .reproductor audio { width: 100%; display: block; }
+
+/* Selector de idioma (EN | ES) */
+.idiomas { display: flex; justify-content: flex-end; gap: 6px; max-width: 900px; margin: 0 auto; }
+.idiomas button {
+  font: 13px 'Special Elite', 'Courier New', monospace; letter-spacing: .08em; cursor: pointer;
+  color: var(--tinta); background: #fbf5e4; border: 2px solid var(--tinta); border-radius: 2px; padding: 3px 10px;
+}
+.idiomas button.activo { background: var(--tinta); color: var(--papel); }
+.idiomas button:focus-visible { outline: 3px solid var(--mostaza); outline-offset: 2px; }

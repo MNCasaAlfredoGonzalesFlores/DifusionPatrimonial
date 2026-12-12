@@ -124,7 +124,8 @@ EXT_AUDIO = {
     ".mp3": "audio/mpeg", ".mp4": "audio/mp4", ".m4a": "audio/mp4",
     ".aac": "audio/aac", ".wav": "audio/wav", ".ogg": "audio/ogg",
 }
-COLUMNAS_AUDIO = ["Código", "Archivo", "Título", "Descripción"]
+COLUMNAS_AUDIO = ["Código", "Archivo", "Título", "Descripción",
+                  "Title (EN)", "Description (EN)", "Archivo (EN)"]
 
 
 def normal(t):
@@ -209,10 +210,14 @@ def generar_audios():
     siguiente = max(numeros or [0]) + 1
 
     conocidos = {normal(f["Archivo"]) for f in filas}
+    # Un archivo puesto en la columna "Archivo (EN)" es la versión en inglés de otro audio:
+    # no se publica como un audio aparte.
+    en_uso = {normal(f["Archivo (EN)"]) for f in filas if f["Archivo (EN)"].strip()}
     for nombre in archivos:
-        if normal(nombre) not in conocidos:
+        if normal(nombre) not in conocidos and normal(nombre) not in en_uso:
             filas.append({"Código": "", "Archivo": nombre,
-                          "Título": titulo_desde_archivo(nombre), "Descripción": ""})
+                          "Título": titulo_desde_archivo(nombre), "Descripción": "",
+                          "Title (EN)": "", "Description (EN)": "", "Archivo (EN)": ""})
     for f in filas:
         if not f["Código"].strip():
             f["Código"] = f"A{siguiente:02d}"
@@ -232,11 +237,19 @@ def generar_audios():
         vistos.add(cod)
         titulo = f["Título"].strip() or titulo_desde_archivo(real)
         url = f"{BASE_URL}audio.html?id={cod}"
+        en_real = ""
+        if f["Archivo (EN)"].strip():
+            en_real = existentes.get(normal(f["Archivo (EN)"]), "")
+            if not en_real:
+                print(f"AVISO: no se encontró {f['Archivo (EN)']} en {CARPETA_AUDIOS}; el audio {cod} usará el archivo principal.")
         publicados.append({
             "id": cod,
             "titulo": titulo,
             "descripcion": f["Descripción"].strip(),
+            "titulo_en": f["Title (EN)"].strip(),
+            "descripcion_en": f["Description (EN)"].strip(),
             "archivo": f"{CARPETA_AUDIOS}/{real}",
+            "archivo_en": f"{CARPETA_AUDIOS}/{en_real}" if en_real else "",
             "tipo": EXT_AUDIO[os.path.splitext(real)[1].lower()],
         })
         qrcode.make(url).save(f"qr_audios/{cod}.png")
@@ -252,7 +265,7 @@ def generar_audios():
         pd.DataFrame(filas, columns=COLUMNAS_AUDIO).to_excel(TABLA_AUDIOS, index=False)
         libro = load_workbook(TABLA_AUDIOS)
         hoja = libro.active
-        for letra, ancho in zip("ABCD", (10, 50, 40, 60)):
+        for letra, ancho in zip("ABCDEFG", (10, 46, 34, 50, 34, 50, 46)):
             hoja.column_dimensions[letra].width = ancho
         libro.save(TABLA_AUDIOS)
     except PermissionError:
