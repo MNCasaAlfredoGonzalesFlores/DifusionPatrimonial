@@ -21,6 +21,9 @@ import html
 import pandas as pd
 import qrcode
 
+# Trabajar siempre en la carpeta donde está este programa, sin importar desde dónde se ejecute.
+os.chdir(os.path.dirname(os.path.abspath(__file__)))
+
 BASE_URL = sys.argv[1] if len(sys.argv) > 1 else (
     "https://mncasaalfredogonzalesflores.github.io/DifusionPatrimonial/"
 )
