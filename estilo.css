@@ -53,3 +53,18 @@ body {
   box-shadow: 0 2px 6px rgba(60,40,20,.25);
 }
 .foto img { display: block; width: 100%; object-fit: cover; filter: sepia(.35) contrast(1.02); }
+
+/* Menú superior (Reliquias | Audios) */
+.menu { display: flex; justify-content: center; gap: 10px; margin: 14px 0 0; flex-wrap: wrap; }
+.menu a {
+  text-decoration: none; color: var(--tinta); font-size: 14px; letter-spacing: .12em; text-transform: uppercase;
+  padding: 6px 16px; border: 2px solid var(--tinta); border-radius: 2px; background: #fbf5e4;
+}
+.menu a:hover { background: var(--papel); }
+.menu a.activo { background: var(--tinta); color: var(--papel); }
+.menu a:focus-visible { outline: 3px solid var(--mostaza); outline-offset: 2px; }
+
+/* Reproductor de audio */
+.reproductor { background: var(--papel); border: 2px solid var(--tinta); padding: 14px; margin: 6px 0 10px; }
+.reproductor .pista { font-size: 12px; color: var(--tinta-suave); letter-spacing: .1em; text-transform: uppercase; margin-bottom: 8px; }
+.reproductor audio { width: 100%; display: block; }
