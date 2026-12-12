@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Audio</title>
+<link rel="stylesheet" href="estilo.css">
+<style>
+  .pagina { max-width: 640px; margin: 0 auto; padding: 18px 16px 48px; }
+  .volver { display: inline-block; margin-bottom: 14px; color: var(--borgona); text-decoration: none; font-size: 14px; }
+  .volver:hover { text-decoration: underline; }
+  .tarjeta { position: relative; background: #fbf5e4; padding: 16px; border: 1px solid var(--linea); box-shadow: 0 3px 10px rgba(60,40,20,.28); }
+  .tarjeta::before { content: ""; position: absolute; inset: 7px; border: 2px solid var(--tinta); opacity: .5; pointer-events: none; }
+  .cab { text-align: center; padding: 18px 10px 4px; position: relative; }
+  .num { font-size: 13px; color: var(--borgona); letter-spacing: .2em; }
+  h1 { font-family: 'Playfair Display', serif; font-weight: 900; font-size: clamp(24px, 6vw, 34px); line-height: 1.1; margin: 6px 0 12px; }
+  .desc { font-style: italic; color: var(--tinta-suave); text-align: center; margin: 4px 14px 14px; }
+  .cuerpo { padding: 0 12px 6px; position: relative; }
+  .ayuda { font-size: 13px; color: var(--tinta-suave); text-align: center; margin: 8px 0 0; }
+  .ayuda a { color: var(--borgona); }
+  .otros { display: flex; justify-content: space-between; gap: 12px; margin-top: 16px; font-size: 14px; }
+  .otros a { color: var(--borgona); text-decoration: none; }
+  .otros a:hover { text-decoration: underline; }
+  #error { padding: 30px; text-align: center; font-style: italic; color: var(--tinta-suave); }
+</style>
+</head>
+<body>
+<div class="pagina">
+  <a class="volver maquina" href="audios.html">← Todos los audios</a>
+  <div id="contenido"></div>
+</div>
+<script>
+const cont = document.getElementById('contenido');
+const id = new URLSearchParams(location.search).get('id');
+const ruta = r => r.split('/').map(encodeURIComponent).join('/');
+function el(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; }
+function error(msg) { const e = el('div', '', msg); e.id = 'error'; cont.append(e); }
+
+fetch('audios.json').then(r => r.json()).then(audios => {
+  const i = audios.findIndex(x => String(x.id) === String(id));
+  if (i < 0) { error('Audio no encontrado.'); return; }
+  const a = audios[i];
+  document.title = a.titulo;
+
+  const t = el('div', 'tarjeta');
+  const cab = el('div', 'cab');
+  cab.append(el('div', 'num maquina', 'AUDIO ' + a.id), el('h1', '', a.titulo));
+
+  const cuerpo = el('div', 'cuerpo');
+  const rep = el('div', 'reproductor');
+  rep.append(el('div', 'pista maquina', 'Toque ▶ para escuchar'));
+  const audio = el('audio'); audio.controls = true; audio.preload = 'metadata';
+  const src = el('source'); src.src = ruta(a.archivo); src.type = a.tipo;
+  audio.append(src);
+  rep.append(audio);
+  const ayuda = el('p', 'ayuda');
+  ayuda.append('Si no se reproduce, ');
+  const enlace = el('a', '', 'abra el archivo de audio'); enlace.href = ruta(a.archivo);
+  ayuda.append(enlace, '.');
+  cuerpo.append(rep, ayuda);
+
+  const otros = el('div', 'otros maquina');
+  if (i > 0) { const p = el('a', '', '← Anterior'); p.href = 'audio.html?id=' + encodeURIComponent(audios[i - 1].id); otros.append(p); } else otros.append(el('span'));
+  if (i < audios.length - 1) { const n = el('a', '', 'Siguiente →'); n.href = 'audio.html?id=' + encodeURIComponent(audios[i + 1].id); otros.append(n); } else otros.append(el('span'));
+  cuerpo.append(otros);
+
+  t.append(cab);
+  if (a.descripcion) t.append(el('p', 'desc', a.descripcion));
+  t.append(el('hr', 'filete'), cuerpo, el('div', 'estrella', '✦ ✦ ✦'));
+  cont.append(t);
+}).catch(() => error('No se pudo cargar audios.json (abra el sitio desde GitHub Pages, no como archivo local).'));
+</script>
+</body>
+</html>

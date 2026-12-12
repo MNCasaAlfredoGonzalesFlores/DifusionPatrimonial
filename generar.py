@@ -106,3 +106,159 @@ with open("datos.json", "w", encoding="utf-8") as archivo:
     json.dump(registros, archivo, ensure_ascii=False, indent=2)
 
 print(f"{len(registros)} reliquias generadas desde {ARCHIVO}; QR apuntando a {BASE_URL}")
+
+
+# ---------------------------------------------------------------------------
+# AUDIOS: una página y un código QR por cada archivo de la carpeta Audios
+# ---------------------------------------------------------------------------
+import unicodedata
+import textwrap
+from PIL import Image, ImageDraw, ImageFont
+
+CARPETA_AUDIOS = "Audios"
+TABLA_AUDIOS = "audios.xlsx"
+EXT_AUDIO = {
+    ".mp3": "audio/mpeg", ".mp4": "audio/mp4", ".m4a": "audio/mp4",
+    ".aac": "audio/aac", ".wav": "audio/wav", ".ogg": "audio/ogg",
+}
+COLUMNAS_AUDIO = ["Código", "Archivo", "Título", "Descripción"]
+
+
+def normal(t):
+    return unicodedata.normalize("NFC", str(t)).strip().lower()
+
+
+def titulo_desde_archivo(nombre):
+    base = os.path.splitext(nombre)[0].strip()
+    if base.lower().startswith("audio "):
+        base = base[6:].strip()
+    return base[:1].upper() + base[1:]
+
+
+def fuente(tam):
+    for nombre in ("arial.ttf", "DejaVuSans.ttf", "LiberationSans-Regular.ttf"):
+        try:
+            return ImageFont.truetype(nombre, tam)
+        except OSError:
+            continue
+    return ImageFont.load_default()
+
+
+def centrado(dibujo, x, y, texto, fnt):
+    ancho = dibujo.textlength(texto, font=fnt)
+    dibujo.text((x - ancho / 2, y), texto, font=fnt, fill="black")
+
+
+def hoja_de_codigos(items):
+    """Hojas A4 listas para imprimir: 12 códigos por hoja con su título."""
+    ancho, alto = 1654, 2339
+    cols, filas = 3, 4
+    por_hoja = cols * filas
+    cab = 170
+    cw, ch = ancho // cols, (alto - cab) // filas
+    rutas = []
+    for p in range(0, len(items), por_hoja):
+        hoja = Image.new("RGB", (ancho, alto), "white")
+        d = ImageDraw.Draw(hoja)
+        d.text((60, 60), "Códigos QR de los audios", font=fuente(54), fill="black")
+        for i, (cod, titulo, url) in enumerate(items[p:p + por_hoja]):
+            c, f = i % cols, i // cols
+            x0, y0 = c * cw, cab + f * ch
+            qr = qrcode.make(url).convert("RGB").resize((330, 330), Image.NEAREST)
+            hoja.paste(qr, (x0 + (cw - 330) // 2, y0 + 10))
+            centrado(d, x0 + cw // 2, y0 + 350, cod, fuente(30))
+            y = y0 + 392
+            for linea in textwrap.wrap(titulo, 26)[:2]:
+                centrado(d, x0 + cw // 2, y, linea, fuente(28))
+                y += 34
+        ruta = f"qr_audios/hoja_{p // por_hoja + 1}.png"
+        hoja.save(ruta)
+        rutas.append(ruta)
+    return rutas
+
+
+def generar_audios():
+    if not os.path.isdir(CARPETA_AUDIOS):
+        print(f"No hay carpeta {CARPETA_AUDIOS}: se omiten los audios.")
+        return
+    os.makedirs("qr_audios", exist_ok=True)
+
+    archivos = sorted(
+        f for f in os.listdir(CARPETA_AUDIOS)
+        if os.path.splitext(f)[1].lower() in EXT_AUDIO
+    )
+
+    # La tabla audios.xlsx guarda el código de cada audio para que su QR no cambie
+    # nunca, aunque se agreguen audios, se cambie el título o se reordenen filas.
+    filas = []
+    if os.path.isfile(TABLA_AUDIOS):
+        tabla = pd.read_excel(TABLA_AUDIOS, dtype=str).fillna("")
+        for col in COLUMNAS_AUDIO:
+            if col not in tabla.columns:
+                tabla[col] = ""
+        filas = tabla[COLUMNAS_AUDIO].to_dict("records")
+
+    numeros = []
+    for f in filas:
+        m = re.search(r"(\d+)", f["Código"])
+        if m:
+            numeros.append(int(m.group(1)))
+    siguiente = max(numeros or [0]) + 1
+
+    conocidos = {normal(f["Archivo"]) for f in filas}
+    for nombre in archivos:
+        if normal(nombre) not in conocidos:
+            filas.append({"Código": "", "Archivo": nombre,
+                          "Título": titulo_desde_archivo(nombre), "Descripción": ""})
+    for f in filas:
+        if not f["Código"].strip():
+            f["Código"] = f"A{siguiente:02d}"
+            siguiente += 1
+
+    existentes = {normal(a): a for a in archivos}
+    publicados, para_hoja, omitidos, vistos = [], [], [], set()
+    for f in filas:
+        real = existentes.get(normal(f["Archivo"]))
+        if not real:
+            omitidos.append(f["Archivo"])
+            continue
+        cod = f["Código"].strip()
+        if cod in vistos:
+            print(f"AVISO: el código {cod} está repetido en {TABLA_AUDIOS}; se omite {real}.")
+            continue
+        vistos.add(cod)
+        titulo = f["Título"].strip() or titulo_desde_archivo(real)
+        url = f"{BASE_URL}audio.html?id={cod}"
+        publicados.append({
+            "id": cod,
+            "titulo": titulo,
+            "descripcion": f["Descripción"].strip(),
+            "archivo": f"{CARPETA_AUDIOS}/{real}",
+            "tipo": EXT_AUDIO[os.path.splitext(real)[1].lower()],
+        })
+        qrcode.make(url).save(f"qr_audios/{cod}.png")
+        para_hoja.append((cod, titulo, url))
+
+    with open("audios.json", "w", encoding="utf-8") as archivo:
+        json.dump(publicados, archivo, ensure_ascii=False, indent=2)
+
+    hojas = hoja_de_codigos(para_hoja)
+
+    try:
+        from openpyxl import load_workbook
+        pd.DataFrame(filas, columns=COLUMNAS_AUDIO).to_excel(TABLA_AUDIOS, index=False)
+        libro = load_workbook(TABLA_AUDIOS)
+        hoja = libro.active
+        for letra, ancho in zip("ABCD", (10, 50, 40, 60)):
+            hoja.column_dimensions[letra].width = ancho
+        libro.save(TABLA_AUDIOS)
+    except PermissionError:
+        print(f"AVISO: cierre {TABLA_AUDIOS} en Excel y ejecute de nuevo para guardar la tabla.")
+
+    for nombre in omitidos:
+        print(f"AVISO: {nombre} ya no está en la carpeta {CARPETA_AUDIOS}; no se publica.")
+    print(f"{len(publicados)} audios generados; QR en la carpeta qr_audios "
+          f"({len(hojas)} hoja(s) para imprimir).")
+
+
+generar_audios()
